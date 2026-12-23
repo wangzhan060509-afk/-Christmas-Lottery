@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#172f83">
+  <title>圣诞奇遇夜</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="app">
+  <div id="wallet" aria-live="polite"><i class="coin" aria-hidden="true"></i><span id="balance">999,999,999</span></div>
+  <section id="lobby" class="stage" aria-label="抽奖大厅">
+    <header>
+      <h1><img src="assets/scene.webp" alt="圣诞奇遇夜"></h1>
+      <div id="period">12月23日 10:00 ～ 01月01日 07:00</div>
+      <button id="rules">活动说明</button>
+    </header>
+    <div class="pool">
+      <button class="gem orange" id="pool"><i class="cane"></i>奖池十<b>›</b></button>
+      <div id="remaining" aria-live="polite"></div>
+    </div>
+    <section id="grid" aria-label="奖品及剩余库存"></section>
+  </section>
+  <div id="snow" aria-hidden="true"></div>
+  <footer id="controls">
+    <div class="actions">
+      <button class="gem red" id="one"><i class="bow"></i><strong>抽一次</strong><small><i class="coin"></i>×49</small><i class="holly"></i></button>
+      <button class="gem purple" id="ten"><i class="bow"></i><strong>抽十次</strong><small><i class="coin"></i>×490</small><i class="holly"></i></button>
+    </div>
+    <div class="links">
+      <button class="gem blue" id="history"><i class="holly"></i>抽奖记录<b>›</b></button>
+      <button class="gem blue" id="bagOpen"><i class="holly"></i>我的背包<b>›</b></button>
+      <button class="gem blue" id="exchange"><i class="holly"></i>碎片兑换<b>›</b><em id="ready" hidden></em></button>
+    </div>
+  </footer>
+  <section id="bag" aria-label="我的背包" hidden>
+    <div class="bag-sky">
+      <div class="mountains" aria-hidden="true"></div>
+      <div class="pack" aria-hidden="true"><i></i><b></b><span>❄︎</span></div>
+      <div class="bag-heading">
+        <button id="bagBack" aria-label="返回抽奖大厅"></button>
+        <h2>我的背包</h2>
+      </div>
+      <div class="bag-stats" role="group" aria-label="切换数量显示方式">
+        <button id="stockMode" aria-pressed="true">当前持有<span id="stockTotal">0</span></button>
+        <button id="drawMode" aria-pressed="false">累计抽到<span id="drawTotal">0</span></button>
+      </div>
+    </div>
+    <div class="bag-sheet">
+      <div class="bag-tabs" role="group" aria-label="奖品分类">
+        <button id="allTab" aria-pressed="true">全部</button>
+        <button id="giftTab" aria-pressed="false">礼物袋</button>
+        <button id="pieceTab" aria-pressed="false">碎片</button>
+      </div>
+      <div id="bagScroll"><div id="bagGrid"></div></div>
+    </div>
+  </section>
+</main>
+<dialog aria-labelledby="title">
+  <div class="panel">
+    <h2 id="title"></h2>
+    <div id="content"></div>
+    <div id="options"></div>
+  </div>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
