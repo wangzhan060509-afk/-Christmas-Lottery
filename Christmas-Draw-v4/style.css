@@ -208,3 +208,5 @@ footer{z-index:2;flex-shrink:0}
 .room-form .member{font-size:15px;background:#eef5ff;border-radius:10px;padding:10px 12px}
 .net-error{color:#a0442f!important;background:#fff0df!important}
 .busy-action{opacity:.65}
+
+#options{flex-wrap:wrap;gap:8px} #options button.repeat-draw{flex:1;min-width:90px;padding:9px 10px} #returnRoom[hidden],#leaveGate[hidden]{display:none!important} #leaveGate{margin-top:6px}

@@ -2,11 +2,12 @@
 // 沿用原来的奖品顺序，双人房间使用独立云端存档。
 const CLOUD_URL=location.hostname==='wangzhan060509-afk.github.io'?'https://snow-night-shared-pool-wang.curiousrose.chatgpt.site':location.origin;
 const ROOM_KEY='snow-night.shared.v1';
+const ARCHIVE_KEY=ROOM_KEY+'.last-room';
 let session=null, connected=false, busy=false, revision=-1, roomInfo=null, roomLog=[], lastSync=0;
 const INITIAL_COINS=999999999;
 const PRICE=49;
 // [文件名（不含 .png），初始库存，兑换目标，所需碎片]。须与服务端奖品顺序一致。
-const catalog=[
+const legacyCatalog=[
   ['午夜探戈',1], ['云间樱语',4], ['水晶喷泉',5],
   ['梦飞船',10], ['天鹅乐盒',15], ['梦幻星球',20],
   ['私人飞机',25], ['法拉利',30], ['皇冠',40],
@@ -16,13 +17,20 @@ const catalog=[
   ['借分罗盘',158], ['迷云幻雾',150], ['暗黑月饼',200],
   ['棉花糖',300], ['棒棒糖',1000]
 ];
-// 单文件版由打包脚本在这里放入原始 PNG。
+const modernCatalog=[["午夜探戈",100],["云间樱语",60],["水晶喷泉",60],["梦飞船",140],["天鹅乐盒",410],["梦幻星球",140],["私人飞机",5],["法拉利",60],["皇冠",60],["甜蜜婚纱",410],["钻戒",410],["幻羽尾戒",410],["飞机碎片",300,"私人飞机",100],["法拉利碎片",250,"法拉利",75],["皇冠碎片",250,"皇冠",60],["婚纱碎片",300,"甜蜜婚纱",60],["钻戒碎片",300,"钻戒",60],["暴击号角",100],["借分罗盘",100],["迷云幻雾",5],["暗黑月饼",100],["棉花糖",180],["棒棒糖",385],["半夏幻旅",100],["夏夜蝶梦",100],["星河入梦",100],["沧澜星瓶",100],["琉月星栖",100],["杜蕾斯",100],["玉桂琼浆",60],["嫦娥奔月",5]];
+let catalogVersion=2,catalog=modernCatalog,prizes=[],recipes=[],cards=[];
 const images={};
-const prizes=catalog.map(([name,total,target,need],i)=>({
-  i,name,total,need,target:catalog.findIndex(row=>row[0]===target),
-  image:images[name] || 'assets/items/'+name+'.png'
-}));
-const recipes=prizes.filter(p=>p.need).sort((a,b)=>a.need-b.need);
+function configureCatalog(version){
+  catalogVersion=version===2?2:1;
+  catalog=catalogVersion===2?modernCatalog:legacyCatalog;
+  prizes=catalog.map(([name,total,target,need],i)=>({
+    i,name,total,need,target:catalog.findIndex(row=>row[0]===target),
+    image:images[name] || 'assets/'+(catalogVersion===2?'items-v2':'items')+'/'+name+(catalogVersion===2?'.webp':'.png')
+  }));
+  recipes=prizes.filter(p=>p.need).sort((a,b)=>a.need-b.need);
+}
+configureCatalog(2);
+const poolTotal=()=>prizes.reduce((n,p)=>n+p.total,0);
 const $=id=>document.getElementById(id);
 const dialog=document.querySelector('dialog');
 const fmt=n=>n.toLocaleString('en-US');
@@ -79,7 +87,9 @@ function details(p){
   if(recipe)list.push(element('div','',recipe.need+' 片'+recipe.name+'可兑换 1 件'+prizes[recipe.target].name));
   show(p.name,list,recipe?['碎片兑换',exchangeList]:null);
 }
-const cards=prizes.map(p=>{
+function rebuildCards(){
+  $('grid').replaceChildren();
+  cards=prizes.map(p=>{
   const card=element('button','card');
   const label=element('div','ribbon');
   const count=element('div','count');
@@ -88,7 +98,9 @@ const cards=prizes.map(p=>{
   card.onclick=()=>details(p);
   $('grid').append(card);
   return {card,count};
-});
+  });
+}
+rebuildCards();
 function render(){
   const n=remaining();
   $('balance').textContent=fmt(state.coins);
@@ -187,7 +199,7 @@ function pool(){
 }
 $('rules').onclick=()=>show('活动说明',[
   '初始虚拟金币 '+fmt(INITIAL_COINS)+' 枚。单抽消耗 '+PRICE+' 枚，十连抽消耗 '+(10*PRICE)+' 枚。仅供个人娱乐，金币和奖品不可提现或兑换实物。',
-  '每个双人房间固定 4,338 份库存。每份机会相同，抽出后移除，抽空后不补回。两人各自持有金币和背包。',
+  '此双人房间固定 '+fmt(poolTotal())+' 份库存。每份机会相同，抽出后移除，抽空后不补回。两人各自持有金币和背包。',
   '每份碎片计 1 片。通过「碎片兑换」合成对应奖品，不扣金币或奖池库存。兑换和抽奖均保存在云端。',
   '活动日期仅作展示。每约 3 秒同步一次库存，开奖结果以服务端为准。请保存个人入口，以便换手机或清理浏览器后找回进度。'
 ].map(s=>element('p','',s)));
@@ -289,6 +301,8 @@ function statusText(text,error=false){$('roomStatus').textContent=text;$('roomSt
 function applyState(data){
  if(data.unchanged){lastSync=Date.now();connected=true;render();return}
  if(data.revision<revision)return;
+ const version=data.catalogVersion===2?2:1;
+ if(version!==catalogVersion){configureCatalog(version);rebuildCards()}
  revision=data.revision;roomInfo=data;roomLog=data.roomLog;
  state={coins:data.coins,left:data.left,owned:data.owned,log:data.log};
  connected=true;lastSync=Date.now();
@@ -299,11 +313,11 @@ function applyState(data){
 async function requestAPI(path,{method='GET',body,token=session?.player}={}){
  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),18000);
  try{
-  const response=await fetch(CLOUD_URL+'/api'+path,{method,headers:{'Authorization':'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:abort.signal,cache:'no-store',credentials:'omit'});
+  const response=await fetch(CLOUD_URL+'/api'+path+(path.includes('?')?'&':'?')+'cv=2',{method,headers:{'Authorization':'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:abort.signal,cache:'no-store',credentials:'omit'});
   let data;try{data=await response.json()}catch{throw new Error('云端暂时没有返回有效结果，请稍后重试。')}
   if(!response.ok)throw Object.assign(new Error(data.error||'连接暂时不可用。'),{status:response.status});
   return data;
- }finally{clearTimeout(timer)}
+ }catch(e){if(!e.status&&(e.name==='TypeError'||e.name==='AbortError'))throw new Error('云端连接失败，请检查网络后重试。原 GitHub 链接无法连接时，可尝试同源备用入口。');throw e}finally{clearTimeout(timer)}
 }
 function personalURL(){const u=new URL(location.href);u.hash=new URLSearchParams({room:session.id,player:session.player}).toString();return u.href}
 function invitationURL(){const u=new URL(location.href);u.hash=new URLSearchParams({room:session.id,invite:session.invite}).toString();return u.href}
@@ -334,15 +348,23 @@ function roomPanel(){
  recovery.onclick=()=>copyField('我的个人入口',personalURL(),'请自己保存。换手机时打开它可回到当前金币和背包，分享给别人会让对方使用你的身份。');
  const roomRecord=element('button','','查看两人的记录');roomRecord.onclick=()=>historyList(false,true);
  const refresh=element('button','','刷新库存');refresh.onclick=async()=>{try{await sync(true);roomPanel()}catch(e){show('连接提示',[element('p','',e.message)])}};
- view.append(recovery,roomRecord,refresh);
+ const exit=element('button','danger','退出房间（保留记录）');
+ exit.onclick=()=>show('退出房间',[element('p','','退出不会删除房间、奖品或记录。请先保存下方个人入口，以后可重新进入。'),(()=>{const a=element('textarea');a.value=personalURL();a.readOnly=true;a.ariaLabel='个人入口';return a})()],['确认退出',leaveRoom]);
+ view.append(recovery,roomRecord,refresh,exit);
  if(session.pending){const retry=element('button','','确认上一笔操作');retry.onclick=()=>resumePending();view.append(retry)}
- view.append(element('p','','当前房间共 '+remaining()+' / 4,338 份。抽走后不补回；双方金币与背包分别保存。'));
+ view.append(element('p','','当前房间共 '+remaining()+' / '+fmt(poolTotal())+' 份。抽走后不补回；双方金币与背包分别保存。'));
  show('双人房间', [view]);
 }
 function resultReceipt(receipt){
  if(receipt.type==='draw'){
   const box=element('div',receipt.ids.length===1?'single':'results');box.append(...receipt.ids.map((id,k)=>result(id,k)));
-  show('恭喜获得',[element('p','summary','消耗 '+receipt.cost+' 金币　余额 '+fmt(state.coins)),box],['两人的记录',()=>historyList(false,true)]);
+  show('恭喜获得',[element('p','summary','消耗 '+receipt.cost+' 金币　余额 '+fmt(state.coins)),box]);
+  for(const [label,count] of [['再来一次',1],['再来十次',10]]){
+    const button=element('button','repeat-draw',label);
+    button.disabled=!connected||!!session?.pending||remaining()<count||state.coins<count*PRICE;
+    button.onclick=async()=>{if(busy||!connected||session?.pending||remaining()<count||state.coins<count*PRICE)return;await submit('draw',{count})};
+    $('options').append(button);
+  }
  }else show('兑换成功',[result(receipt.id,0,true),element('div','',prizes[receipt.part].name+'剩余 '+state.owned[receipt.part]+' 片')],['返回兑换',exchangeList]);
 }
 async function submit(action,details){
@@ -383,6 +405,21 @@ async function sync(force=false){
 function openGate(hint=''){
  $('roomGate').hidden=false;$('lobby').inert=true;$('controls').inert=true;
  if(hint)$('gateError').textContent=hint;
+ try{$('returnRoom').hidden=!localStorage.getItem(ARCHIVE_KEY)}catch{$('returnRoom').hidden=true}
+ $('leaveGate').hidden=!session;
+}
+function leaveRoom(){
+ if(busy||syncing||!session)return;
+ try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(session));localStorage.removeItem(ROOM_KEY)}catch{show('无法保存入口',[element('p','','当前浏览器无法保存房间入口。请先复制个人入口并重试；未退出原房间。')]);return}
+ session=null;connected=false;revision=-1;roomInfo=null;roomLog=[];lastSync=0;
+ if(pollTimer){clearInterval(pollTimer);pollTimer=null}
+ if(dialog.open)dialog.close();
+ configureCatalog(2);rebuildCards();state=fresh();
+ $('createRoom').textContent='创建双人房间';$('createRoom').onclick=()=>enterRoom('create');
+ $('nickname').value='';$('inviteInput').value='';
+ $('gateTitle').textContent='一起抽，共享惊喜';$('gateHint').textContent='同一个奖池，两个人的收藏。';
+ history.replaceState(null,'',location.pathname+location.search);openGate('已退出，原房间记录保留。');
+ statusText('连接双人房间');render();
 }
 function closeGate(){
  $('roomGate').hidden=true;$('lobby').inert=false;$('controls').inert=false;
@@ -401,7 +438,7 @@ async function enterRoom(kind){
   }else{
    const link=parseLink($('inviteInput').value.trim());
    if(!link)throw new Error('请粘贴完整的邀请链接或你的个人入口。');
-   if(link.player){session={id:link.id,player:link.player};saveSession();revision=-1;applyState(await requestAPI('/rooms/'+session.id));closeGate()}
+   if(link.player){if(session?.id!==link.id||session?.player!==link.player){if(session)try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(session))}catch{}session={id:link.id,player:link.player}}saveSession();revision=-1;applyState(await requestAPI('/rooms/'+session.id));closeGate()}
    else{
     if(session?.id===link.id&&!session.joining&&!session.creating){revision=-1;applyState(await requestAPI('/rooms/'+session.id));closeGate();return}
     if(!session?.joining||session.id!==link.id)session={id:link.id,player:hex(),joinInvite:link.invite,name:$('nickname').value.trim().slice(0,16)||'玩家二',joining:true};
@@ -414,6 +451,15 @@ async function enterRoom(kind){
  }catch(e){$('gateError').textContent=e.message||'连接失败，请稍后重试。'}
  finally{busy=false;$('createRoom').disabled=false;$('joinRoom').disabled=false;$('nickname').disabled=false;render()}
 }
+$('returnRoom').onclick=async()=>{
+ if(busy||syncing||session)return;
+ try{const old=JSON.parse(localStorage.getItem(ARCHIVE_KEY));if(!old?.id||!old?.player)return;
+ session=old;saveSession();revision=-1;
+ if(session.creating||session.joining){location.reload();return}
+ await sync(true);closeGate();if(session.pending)await resumePending();
+ }catch(e){openGate(e.message)}
+};
+$('leaveGate').onclick=()=>{if(!busy&&!syncing&&session){show('退出房间',[element('p','','退出会保留进度和待确认请求。建议先复制个人入口。'),(()=>{const a=element('textarea');a.value=personalURL();a.readOnly=true;return a})()],['确认退出',leaveRoom])}};
 $('createRoom').onclick=()=>enterRoom('create');
 $('joinRoom').onclick=()=>enterRoom('join');
 $('roomStatus').onclick=()=>roomPanel();
@@ -425,7 +471,7 @@ window.addEventListener('storage',event=>{
 async function boot(){
  try{const v=JSON.parse(localStorage.getItem(ROOM_KEY));if(v?.id&&v?.player)session=v}catch{local=false}
  const incoming=parseLink(location.href);
- if(incoming?.player){session={id:incoming.id,player:incoming.player};saveSession()}
+ if(incoming?.player){if(session?.id!==incoming.id||session?.player!==incoming.player){if(session)try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(session))}catch{}session={id:incoming.id,player:incoming.player}}saveSession()}
  if(incoming?.invite&&session?.id!==incoming.id){$('inviteInput').value=location.href;$('gateTitle').textContent='加入同一个奖池';$('gateHint').textContent='填好昵称，就能和对方一起抽。';openGate();return}
  if(session?.creating){$('nickname').value=session.name;openGate('上次创建尚未确认，再点创建将恢复同一个房间。');return}
  if(session?.joining){$('nickname').value=session.name;const u=new URL(location.href);u.hash=new URLSearchParams({room:session.id,invite:session.joinInvite}).toString();$('inviteInput').value=u.href;openGate('上次加入尚未确认，再点加入将继续同一次请求。');return}

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#172f83">
   <title>圣诞奇遇夜</title>
-  <link rel="stylesheet" href="style.css?v=shared1">
+  <link rel="stylesheet" href="style.css?v=shared3">
 </head>
 <body>
 <main class="app">
@@ -64,6 +64,8 @@
   <button id="createRoom" class="room-primary">创建双人房间</button>
   <label for="inviteInput">已有邀请？粘贴邀请链接</label><input id="inviteInput" type="text" autocomplete="off" placeholder="粘贴对方发来的链接">
   <button id="joinRoom" class="room-secondary">加入房间</button>
+  <button id="returnRoom" class="room-secondary" hidden>返回上个房间</button>
+  <button id="leaveGate" class="room-secondary" hidden>退出当前房间</button>
   <p class="gate-note">金币、背包各自保存 · 奖池库存共同扣除</p>
   <p id="gateError" role="status"></p>
  </div>
@@ -76,6 +78,6 @@
     <div id="options"></div>
   </div>
 </dialog>
-<script src="app.js?v=shared2"></script>
+<script src="app.js?v=shared3"></script>
 </body>
 </html>
