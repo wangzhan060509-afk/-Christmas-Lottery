@@ -210,3 +210,35 @@ footer{z-index:2;flex-shrink:0}
 .busy-action{opacity:.65}
 
 #options{flex-wrap:wrap;gap:8px} #options button.repeat-draw{flex:1;min-width:90px;padding:9px 10px} #returnRoom[hidden],#leaveGate[hidden]{display:none!important} #leaveGate{margin-top:6px}
+
+/* Gift and virtual-coin actions */
+.links{gap:1.5cqw}
+.links .gem{width:23cqw;font-size:2.95cqw}
+.links .gem b{display:none}
+#friends{--fill:linear-gradient(#9ad8fd,#428bcf 53%,#66c5ec)}
+.item-actions{display:flex;gap:8px;margin:14px 0 8px;flex-wrap:wrap}
+.item-actions .item-action{flex:1;min-width:125px}
+.item-action{display:block;min-height:40px;padding:10px 12px;background:#e7effa;color:#30548a;border:1px solid #b8c9e4;border-radius:12px;font-size:14px;font-weight:700;line-height:1.4}
+.item-action:disabled,.gift-choice:disabled{opacity:.5;cursor:default}
+#content .item-action:disabled{filter:grayscale(.7)}
+.friend-panel{text-align:left;display:flex;flex-direction:column;gap:12px}
+.friend-member{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:#eef4ff;color:#334d7c}
+.friend-avatar{width:40px;height:40px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;background:#5994d6;color:white;font-size:20px;font-weight:700}
+.friend-name{font-size:16px;font-weight:700;min-width:0;overflow-wrap:anywhere}
+.friend-tag{margin-left:auto;font-size:12px;white-space:nowrap;color:#53759c}
+.friend-panel h3{margin:2px 0 0;font-size:15px}
+.friend-record{display:grid;grid-template-columns:42px minmax(0,1fr);gap:2px 8px;align-items:center;padding:8px 0;border-bottom:1px solid #eed5b3;font-size:14px}
+.friend-record img{grid-row:span 2;width:42px;height:42px;object-fit:contain;border-radius:8px}
+.friend-record small{color:#886d57;font-size:12px}
+.gift-selection{display:grid;gap:7px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.gift-choice{display:flex;flex-direction:column;align-items:center;min-width:0;padding:7px 4px;background:#fff;border:1px solid #e8d5bc;border-radius:10px;color:#51463c;font-size:13px;overflow-wrap:anywhere}
+.gift-choice img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:6px}
+.gift-choice small{color:#926235}
+.transfer-form{display:flex;flex-direction:column;gap:8px}
+.transfer-form label{color:#825a3a;text-align:left;font-size:14px}
+.quantity-row{display:flex;gap:8px}
+.quantity-row input{min-width:0;flex:1;border:1px solid #c5b59a;border-radius:10px;background:white;color:#443629;padding:8px 10px;font:16px system-ui}
+#content .transfer-preview{font-size:16px;font-weight:700;text-align:center;color:#a55b21}
+#content .transfer-error{color:#aa4231;font-size:13px;margin:0}
+.coin-gain{font-size:23px;font-weight:800;color:#b87512;margin:10px}
+@media(max-height:490px) and (orientation:landscape){.links .gem{width:32cqw}.links{gap:1.1cqw}}

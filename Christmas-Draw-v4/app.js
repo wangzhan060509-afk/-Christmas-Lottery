@@ -18,18 +18,22 @@ const legacyCatalog=[
   ['棉花糖',300], ['棒棒糖',1000]
 ];
 const modernCatalog=[["午夜探戈",100],["云间樱语",60],["水晶喷泉",60],["梦飞船",140],["天鹅乐盒",410],["梦幻星球",140],["私人飞机",5],["法拉利",60],["皇冠",60],["甜蜜婚纱",410],["钻戒",410],["幻羽尾戒",410],["飞机碎片",300,"私人飞机",100],["法拉利碎片",250,"法拉利",75],["皇冠碎片",250,"皇冠",60],["婚纱碎片",300,"甜蜜婚纱",60],["钻戒碎片",300,"钻戒",60],["暴击号角",100],["借分罗盘",100],["迷云幻雾",5],["暗黑月饼",100],["棉花糖",180],["棒棒糖",385],["半夏幻旅",100],["夏夜蝶梦",100],["星河入梦",100],["沧澜星瓶",100],["琉月星栖",100],["杜蕾斯",100],["玉桂琼浆",60],["嫦娥奔月",5]];
-let catalogVersion=2,catalog=modernCatalog,prizes=[],recipes=[],cards=[];
+const revisedCounts=[72,60,60,125,410,145,5,60,60,410,410,410,150,200,205,220,235,160,175,5,190,225,535,85,96,110,32,45,240,60,5];
+const revisedCatalog=modernCatalog.map((p,i)=>[p[0],revisedCounts[i],...p.slice(2)]);
+let catalogVersion=3,catalog=revisedCatalog,prizes=[],recipes=[],cards=[];
+const sortedPrizes=()=>[...prizes].sort((a,b)=>a.total-b.total||a.i-b.i);
+let coinValues=[];
 const images={};
 function configureCatalog(version){
-  catalogVersion=version===2?2:1;
-  catalog=catalogVersion===2?modernCatalog:legacyCatalog;
+  catalogVersion=[2,3].includes(version)?version:1;
+  catalog=catalogVersion===3?revisedCatalog:catalogVersion===2?modernCatalog:legacyCatalog;
   prizes=catalog.map(([name,total,target,need],i)=>({
     i,name,total,need,target:catalog.findIndex(row=>row[0]===target),
-    image:images[name] || 'assets/'+(catalogVersion===2?'items-v2':'items')+'/'+name+(catalogVersion===2?'.webp':'.png')
+    image:images[name] || 'assets/'+(catalogVersion>=2?'items-v2':'items')+'/'+name+(catalogVersion>=2?'.webp':'.png')
   }));
   recipes=prizes.filter(p=>p.need).sort((a,b)=>a.need-b.need);
 }
-configureCatalog(2);
+configureCatalog(3);
 const poolTotal=()=>prizes.reduce((n,p)=>n+p.total,0);
 const $=id=>document.getElementById(id);
 const dialog=document.querySelector('dialog');
@@ -85,6 +89,7 @@ function details(p){
   const recipe=p.need?p:recipes.find(r=>r.target===i);
   const list=[result(i,0,true),element('div','','库存 '+state.left[i]+' / '+p.total+'　概率 '+odds(i))];
   if(recipe)list.push(element('div','',recipe.need+' 片'+recipe.name+'可兑换 1 件'+prizes[recipe.target].name));
+  if(state.owned[i]>0)list.push(actionButton('查看我的奖品',()=>bagDetails(p)));
   show(p.name,list,recipe?['碎片兑换',exchangeList]:null);
 }
 function rebuildCards(){
@@ -96,9 +101,9 @@ function rebuildCards(){
   label.append(element('span','',p.name));
   card.append(art(p.i),label,count);
   card.onclick=()=>details(p);
-  $('grid').append(card);
   return {card,count};
   });
+  $('grid').append(...sortedPrizes().map(p=>cards[p.i].card));
 }
 rebuildCards();
 function render(){
@@ -170,6 +175,12 @@ function historyList(onlyExchange=false,shared=false){
       if(trade){
         row.append(element('time','',time+' · 碎片兑换'),
           element('div','',prizes[entry.part].name+' ×'+entry.amount+' → '+prizes[entry.id].name+' ×1'));
+      }else if(entry.type==='gift'){
+        row.append(element('time','',time+' · '+(shared?'赠礼':entry.actor===roomInfo?.me?'送出礼物':'收到礼物')),
+          element('div','',entry.name+' → '+entry.toName+'：'+prizes[entry.id].name+' ×'+entry.amount));
+      }else if(entry.type==='recycle'){
+        row.append(element('time','',time+' · 爆金币'),
+          element('div','',prizes[entry.id].name+' ×'+entry.amount+' → +'+fmt(entry.gain)+' 金币'));
       }else{
         const counts=new Map();
         entry.ids.forEach(id=>counts.set(id,(counts.get(id)||0)+1));
@@ -186,11 +197,11 @@ function historyList(onlyExchange=false,shared=false){
     }
   }
   more();
-  list.push(source.length?box:element('div','','暂无'+(onlyExchange?'兑换':'抽奖')+'记录'));
-  show(onlyExchange?'兑换记录':shared?'两人的抽奖记录':'我的抽奖记录',list,onlyExchange?['返回兑换',exchangeList]:shared?['只看我的',()=>historyList()]:['两人的记录',()=>historyList(false,true)]);
+  list.push(source.length?box:element('div','','暂无'+(onlyExchange?'兑换':'操作')+'记录'));
+  show(onlyExchange?'兑换记录':shared?'两人的抽奖与操作记录':'我的抽奖与操作记录',list,onlyExchange?['返回兑换',exchangeList]:shared?['只看我的',()=>historyList()]:['两人的记录',()=>historyList(false,true)]);
 }
 function pool(){
-  const rows=prizes.map(p=>{
+  const rows=sortedPrizes().map(p=>{
     const row=element('div','row');
     row.append(art(p.i),element('div','',p.name),element('span','',state.left[p.i]+' 份 · '+odds(p.i)));
     return row;
@@ -200,7 +211,7 @@ function pool(){
 $('rules').onclick=()=>show('活动说明',[
   '初始虚拟金币 '+fmt(INITIAL_COINS)+' 枚。单抽消耗 '+PRICE+' 枚，十连抽消耗 '+(10*PRICE)+' 枚。仅供个人娱乐，金币和奖品不可提现或兑换实物。',
   '此双人房间固定 '+fmt(poolTotal())+' 份库存。每份机会相同，抽出后移除，抽空后不补回。两人各自持有金币和背包。',
-  '每份碎片计 1 片。通过「碎片兑换」合成对应奖品，不扣金币或奖池库存。兑换和抽奖均保存在云端。',
+  '每份碎片计 1 片。通过「碎片兑换」合成对应奖品，不扣金币或奖池库存。兑换和抽奖均保存在云端。可在背包选择任意奖品赠送给同房好友，或按固定虚拟金币价格回收；赠礼和回收不改变奖池。',
   '活动日期仅作展示。每约 3 秒同步一次库存，开奖结果以服务端为准。请保存个人入口，以便换手机或清理浏览器后找回进度。'
 ].map(s=>element('p','',s)));
 $('pool').onclick=pool;
@@ -221,6 +232,66 @@ render();
 let bagVisible=false, bagMode='stock', bagGroup='all';
 const groups=['all','gift','piece'];
 const modes=['stock','draw'];
+function canAct(){return connected&&!busy&&!session?.pending}
+function otherMember(){return roomInfo?.members.find(m=>!m.mine)}
+function actionButton(label,fn,disabled=false){
+ const button=element('button','item-action',label);button.disabled=disabled;button.onclick=fn;return button;
+}
+function friendPanel(){
+ const friend=otherMember(),view=element('div','friend-panel');
+ if(!friend){
+  view.append(element('p','summary','当前房间只有你。邀请另一位玩家即可互相赠送奖品。'),actionButton('邀请好友',roomPanel));
+ }else{
+  const member=element('div','friend-member');
+  member.append(element('span','friend-avatar',friend.name.slice(0,1)),element('div','friend-name',friend.name),element('span','friend-tag','同房好友'));
+  view.append(member,actionButton('送礼物',()=>chooseGift(friend),!canAct()));
+  const logs=roomLog.filter(e=>e.type==='gift'&&(e.actor===roomInfo.me||e.to===roomInfo.me));
+  view.append(element('h3','','赠礼记录'));
+  if(!logs.length)view.append(element('p','summary','暂无赠礼记录'));
+  for(const e of logs.slice(0,30)){
+   const row=element('div','friend-record');
+   row.append(bagImage(prizes[e.id]),element('div','',((e.actor===roomInfo.me?'送给 '+e.toName:'收到 '+e.name+' 的礼物')+' · '+prizes[e.id].name+' ×'+e.amount)),element('small','',new Date(e.time).toLocaleString('zh-CN',{hour12:false})));
+   view.append(row);
+  }
+ }
+ show('好友', [view],['刷新',async()=>{try{await sync(true);friendPanel()}catch(e){show('连接提示',[element('p','',e.message)])}}]);
+}
+function chooseGift(friend){
+ const list=element('div','gift-selection');
+ const owned=sortedPrizes().filter(p=>state.owned[p.i]>0);
+ if(!owned.length)list.append(element('p','summary','背包还没有可赠送的奖品。'));
+ for(const p of owned){
+   const b=element('button','gift-choice');
+   b.append(bagImage(p),element('span','',p.name),element('small','','×'+fmt(state.owned[p.i])));
+   b.disabled=!canAct();b.onclick=()=>transferForm('gift',p,friendPanel);list.append(b);
+ }
+ show('送给 '+friend.name,[list],['返回好友',friendPanel]);
+}
+function transferForm(action,p,back=()=>bagDetails(p)){
+ if(!canAct()||state.owned[p.i]<1)return;
+ const friend=otherMember(),gift=action==='gift';
+ if(gift&&!friend)return friendPanel();
+ const box=element('div','transfer-form'),qty=element('input');
+ qty.type='number';qty.min='1';qty.max=String(state.owned[p.i]);qty.step='1';qty.value='1';qty.inputMode='numeric';qty.id='transferQty';
+ const label=element('label','','数量（持有 '+fmt(state.owned[p.i])+' 件）');label.htmlFor=qty.id;
+ const max=actionButton('全部',()=>{qty.value=String(state.owned[p.i]);update()});
+ const group=element('div','quantity-row');group.append(qty,max);
+ const preview=element('p','transfer-preview'),error=element('p','transfer-error');
+ const confirm=actionButton(gift?'确认赠送':'确认爆金币',async()=>{
+   const n=Number(qty.value);
+   if(!Number.isSafeInteger(n)||n<1||n>state.owned[p.i]||!canAct())return update();
+   await submit(action,{item:p.i,amount:n,...(gift?{to:friend.seat}:{})});
+ });
+ function update(){
+  const n=Number(qty.value),ok=Number.isSafeInteger(n)&&n>=1&&n<=state.owned[p.i]&&canAct();
+  confirm.disabled=!ok;
+  preview.textContent=ok?(gift?'赠送 '+friend.name+' · '+p.name+' ×'+fmt(n):'获得 +'+fmt(n*(coinValues[p.i]||0))+' 金币'):'';
+  error.textContent=ok?'':'请输入有效数量，且不得超过当前持有量。';
+ }
+ qty.oninput=update;
+ box.append(bagImage(p,'bag-icon'),element('strong','',p.name),label,group,preview,error,element('p','summary',gift?'确认后奖品直接进入对方背包。':'回收会消耗奖品，金币直接计入余额，无法撤回。'));
+ show(gift?'赠送奖品':'爆金币',[box],['返回',back]);$('options').append(confirm);update();
+}
 function bagStats(){
   const drawn=prizes.map(()=>0), added=prizes.map(()=>0), spent=prizes.map(()=>0);
   for(const e of state.log){
@@ -247,6 +318,12 @@ function bagDetails(p){
   if(p.need){
     contents.push(line('兑换已消耗',spent[i]),element('p','summary',p.need+' 片可兑换 1 件'+prizes[p.target].name));
   }else if(recipe)contents.push(line('碎片兑换获得',added[i]));
+  const actions=element('div','item-actions');
+  const enabled=canAct()&&state.owned[i]>0;
+  actions.append(actionButton('赠送好友',()=>transferForm('gift',p),!enabled||!otherMember()),
+    actionButton('爆金币 · '+fmt(coinValues[i]||0)+'/件',()=>transferForm('recycle',p),!enabled||!coinValues[i]));
+  contents.push(actions);
+  if(!otherMember())contents.push(element('p','summary','另一位玩家加入房间后即可赠礼。'));
   show(p.name,contents,recipe?['碎片兑换',exchangeList]:null);
 }
 function renderBag(){
@@ -259,7 +336,7 @@ function renderBag(){
   for(const key of groups)$(key+'Tab').setAttribute('aria-pressed',String(key===bagGroup));
   for(const key of modes)$(key+'Mode').setAttribute('aria-pressed',String(key===bagMode));
   // 已获得的排前面，顺序稳定，空位保留图标便于查看未收集的奖品。
-  list.sort((a,b)=>Number(amount[b.i]>0)-Number(amount[a.i]>0));
+  list.sort((a,b)=>Number(amount[b.i]>0)-Number(amount[a.i]>0)||a.total-b.total||a.i-b.i);
   $('bagGrid').replaceChildren(...list.map(p=>{
     const qty=amount[p.i];
     const card=element('button','bag-item'+(qty?'':' uncollected'));
@@ -287,6 +364,7 @@ function toggleBag(open){
   $(open?'bagBack':'bagOpen').focus({preventScroll:true});
 }
 $('bagOpen').onclick=()=>toggleBag(true);
+$('friends').onclick=friendPanel;
 $('bagBack').onclick=()=>toggleBag(false);
 $('bag').onkeydown=e=>{
   if(e.key==='Escape'&&!dialog.open)toggleBag(false);
@@ -301,9 +379,9 @@ function statusText(text,error=false){$('roomStatus').textContent=text;$('roomSt
 function applyState(data){
  if(data.unchanged){lastSync=Date.now();connected=true;render();return}
  if(data.revision<revision)return;
- const version=data.catalogVersion===2?2:1;
+ const version=[2,3].includes(data.catalogVersion)?data.catalogVersion:1;
  if(version!==catalogVersion){configureCatalog(version);rebuildCards()}
- revision=data.revision;roomInfo=data;roomLog=data.roomLog;
+ revision=data.revision;roomInfo=data;roomLog=data.roomLog;coinValues=data.coinValues||[];
  state={coins:data.coins,left:data.left,owned:data.owned,log:data.log};
  connected=true;lastSync=Date.now();
  const other=data.members.find(p=>!p.mine);
@@ -313,7 +391,7 @@ function applyState(data){
 async function requestAPI(path,{method='GET',body,token=session?.player}={}){
  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),18000);
  try{
-  const response=await fetch(CLOUD_URL+'/api'+path+(path.includes('?')?'&':'?')+'cv=2',{method,headers:{'Authorization':'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:abort.signal,cache:'no-store',credentials:'omit'});
+  const response=await fetch(CLOUD_URL+'/api'+path+(path.includes('?')?'&':'?')+'cv=3',{method,headers:{'Authorization':'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:abort.signal,cache:'no-store',credentials:'omit'});
   let data;try{data=await response.json()}catch{throw new Error('云端暂时没有返回有效结果，请稍后重试。')}
   if(!response.ok)throw Object.assign(new Error(data.error||'连接暂时不可用。'),{status:response.status});
   return data;
@@ -365,7 +443,9 @@ function resultReceipt(receipt){
     button.onclick=async()=>{if(busy||!connected||session?.pending||remaining()<count||state.coins<count*PRICE)return;await submit('draw',{count})};
     $('options').append(button);
   }
- }else show('兑换成功',[result(receipt.id,0,true),element('div','',prizes[receipt.part].name+'剩余 '+state.owned[receipt.part]+' 片')],['返回兑换',exchangeList]);
+ }else if(receipt.type==='exchange')show('兑换成功',[result(receipt.id,0,true),element('div','',prizes[receipt.part].name+'剩余 '+state.owned[receipt.part]+' 片')],['返回兑换',exchangeList]);
+ else if(receipt.type==='gift')show('赠送成功',[result(receipt.id,0,true),element('p','summary','已送给 '+receipt.toName+'：'+prizes[receipt.id].name+' ×'+receipt.amount)],['好友',friendPanel]);
+ else if(receipt.type==='recycle')show('爆金币成功',[result(receipt.id,0,true),element('div','coin-gain','+'+fmt(receipt.gain)+' 金币'),element('p','summary','余额 '+fmt(state.coins))],['返回奖品',()=>bagDetails(prizes[receipt.id])]);
 }
 async function submit(action,details){
  if(busy||!session||!connected||session.pending)return;
@@ -411,10 +491,10 @@ function openGate(hint=''){
 function leaveRoom(){
  if(busy||syncing||!session)return;
  try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(session));localStorage.removeItem(ROOM_KEY)}catch{show('无法保存入口',[element('p','','当前浏览器无法保存房间入口。请先复制个人入口并重试；未退出原房间。')]);return}
- session=null;connected=false;revision=-1;roomInfo=null;roomLog=[];lastSync=0;
+ session=null;connected=false;revision=-1;roomInfo=null;roomLog=[];coinValues=[];lastSync=0;
  if(pollTimer){clearInterval(pollTimer);pollTimer=null}
  if(dialog.open)dialog.close();
- configureCatalog(2);rebuildCards();state=fresh();
+ configureCatalog(3);rebuildCards();state=fresh();
  $('createRoom').textContent='创建双人房间';$('createRoom').onclick=()=>enterRoom('create');
  $('nickname').value='';$('inviteInput').value='';
  $('gateTitle').textContent='一起抽，共享惊喜';$('gateHint').textContent='同一个奖池，两个人的收藏。';
