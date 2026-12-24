@@ -187,3 +187,24 @@ footer{z-index:2;flex-shrink:0}
   .bag-tabs button[aria-pressed="true"]:after{bottom:1cqw}
 }
 #wallet[hidden]{display:none}
+#roomStatus{display:block;margin:1.3cqw auto 0;font-size:3cqw;min-height:32px;color:#373c83;padding:0 10px;border-radius:24px;background:#ffffff70;max-width:86%;white-space:normal}
+#roomGate{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:linear-gradient(#1c2464aa,#172357e8);backdrop-filter:blur(4px);overflow-y:auto}
+#roomGate[hidden]{display:none}
+.gate-card{background:linear-gradient(#fffaf2,#f2f7ff);color:#303951;border-radius:25px;width:100%;padding:22px 20px 14px;box-shadow:0 14px 55px #030b5755;border:2px solid #fff4bc;max-width:410px}
+.gate-snow{color:#92afdb;font:32px/1 sans-serif;text-align:center;margin-bottom:10px}
+.gate-card h2{font-size:24px;color:#34477b;line-height:1.4}
+.gate-card p{font-size:14px;line-height:1.6;text-align:center;margin:8px 0 16px}
+.gate-card label{display:block;font-size:14px;color:#5d6680;margin:14px 0 7px}
+.gate-card input{width:100%;font-family:inherit;font-size:16px;line-height:1.5;border:1px solid #c5d2e4;border-radius:12px;padding:10px 12px;background:white;color:#293b60;min-width:0}
+.room-primary,.room-secondary{display:block;width:100%;border-radius:14px;padding:12px 10px;font-size:16px;font-weight:700;margin-top:12px;color:white;background:linear-gradient(#ee7354,#cf3a29);box-shadow:0 3px 0 #a6342755}
+.room-secondary{background:linear-gradient(#6aa8f0,#4271c0);box-shadow:0 3px 0 #294b8255}
+.gate-card .gate-note{font-size:12px;color:#687895;margin-bottom:0}
+#gateError{font-size:14px;color:#a83d29;margin:10px 0 0;white-space:pre-line}
+.room-form{display:flex;flex-direction:column;gap:10px;text-align:left}
+.room-form p{font-size:14px;line-height:1.65}
+.room-form button,.copy-link{border-radius:12px;background:#e7effa;color:#30548a;border:1px solid #b8c9e4;font-size:14px;padding:10px 12px;min-height:42px}
+.room-form textarea{width:100%;min-height:80px;resize:none;font:14px/1.5 monospace;color:#27446e;border:1px solid #bfd0e5;border-radius:10px;padding:8px;background:white}
+.room-form .danger{background:#fff3ee;border-color:#f6cabc;color:#b44f3b}
+.room-form .member{font-size:15px;background:#eef5ff;border-radius:10px;padding:10px 12px}
+.net-error{color:#a0442f!important;background:#fff0df!important}
+.busy-action{opacity:.65}
