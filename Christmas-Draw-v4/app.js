@@ -390,7 +390,7 @@ function closeGate(){
 }
 function gateBusy(on){$('createRoom').disabled=on;$('joinRoom').disabled=on;$('nickname').disabled=on;$('gateError').textContent=on?'正在连接云端…':''}
 async function enterRoom(kind){
- if(busy)return;
+ if(busy||syncing)return;
  busy=true;gateBusy(true);
  try{
   if(kind==='create'){
@@ -429,7 +429,12 @@ async function boot(){
  if(incoming?.invite&&session?.id!==incoming.id){$('inviteInput').value=location.href;$('gateTitle').textContent='加入同一个奖池';$('gateHint').textContent='填好昵称，就能和对方一起抽。';openGate();return}
  if(session?.creating){$('nickname').value=session.name;openGate('上次创建尚未确认，再点创建将恢复同一个房间。');return}
  if(session?.joining){$('nickname').value=session.name;const u=new URL(location.href);u.hash=new URLSearchParams({room:session.id,invite:session.joinInvite}).toString();$('inviteInput').value=u.href;openGate('上次加入尚未确认，再点加入将继续同一次请求。');return}
- if(session){try{await sync(true);closeGate();history.replaceState(null,'',location.pathname+location.search);if(session.pending)await resumePending()}catch(e){openGate(e.message);$('createRoom').textContent='重新连接我的房间';$('createRoom').onclick=async()=>{gateBusy(true);try{await sync(true);closeGate();if(session.pending)await resumePending()}catch(e){$('gateError').textContent=e.message}finally{$('createRoom').disabled=false;$('joinRoom').disabled=false;$('nickname').disabled=false}}}}
+ if(session){
+  openGate();gateBusy(true);
+  try{await sync(true);closeGate();history.replaceState(null,'',location.pathname+location.search);if(session.pending)await resumePending()}
+  catch(e){openGate(e.message);$('createRoom').textContent='重新连接我的房间';$('createRoom').onclick=async()=>{gateBusy(true);try{await sync(true);closeGate();if(session.pending)await resumePending()}catch(e){$('gateError').textContent=e.message}finally{$('createRoom').disabled=false;$('joinRoom').disabled=false;$('nickname').disabled=false}}}
+  finally{$('createRoom').disabled=false;$('joinRoom').disabled=false;$('nickname').disabled=false}
+ }
  else openGate();
 }
 boot();
