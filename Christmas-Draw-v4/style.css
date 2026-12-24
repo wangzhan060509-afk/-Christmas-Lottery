@@ -242,3 +242,11 @@ footer{z-index:2;flex-shrink:0}
 #content .transfer-error{color:#aa4231;font-size:13px;margin:0}
 .coin-gain{font-size:23px;font-weight:800;color:#b87512;margin:10px}
 @media(max-height:490px) and (orientation:landscape){.links .gem{width:32cqw}.links{gap:1.1cqw}}
+
+#connectionHelp[hidden]{display:none}
+#connectionHelp{margin-top:14px;border-top:1px solid #d5dcea;padding-top:12px}
+.backup-link,.backup-copy{display:block;width:100%;text-align:center;text-decoration:none;border-radius:12px;padding:11px 8px;font:inherit;font-size:15px;font-weight:600;line-height:1.4;min-height:44px}
+.backup-link{background:#dceafe;color:#254e89;border:1px solid #a9c4e8}
+.backup-copy{background:transparent;color:#355d90;margin-top:5px}
+.backup-link[aria-disabled="true"]{opacity:.55;pointer-events:none}
+#connectionHelp #backupNote{font-size:13px;line-height:1.5;color:#616f86;margin:5px 0 0}

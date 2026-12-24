@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#172f83">
   <title>圣诞奇遇夜</title>
-  <link rel="stylesheet" href="style.css?v=shared4">
+  <link rel="stylesheet" href="style.css?v=shared5">
 </head>
 <body>
 <main class="app">
@@ -69,6 +69,11 @@
   <button id="leaveGate" class="room-secondary" hidden>退出当前房间</button>
   <p class="gate-note">金币、背包各自保存 · 奖池库存共同扣除</p>
   <p id="gateError" role="status"></p>
+  <div id="connectionHelp" hidden>
+   <a id="backupEntry" class="backup-link" href="https://snow-night-shared-pool-wang.curiousrose.chatgpt.site/game/" rel="noreferrer">打开备用入口</a>
+   <button id="copyBackup" class="backup-copy">复制到 Safari 打开</button>
+   <p id="backupNote">保留当前房间和待确认操作。个人入口请勿转发。</p>
+  </div>
  </div>
 </section>
 </main>
@@ -79,6 +84,7 @@
     <div id="options"></div>
   </div>
 </dialog>
-<script src="app.js?v=shared4"></script>
+<script src="connection.js?v=shared5"></script>
+<script src="app.js?v=shared5"></script>
 </body>
 </html>

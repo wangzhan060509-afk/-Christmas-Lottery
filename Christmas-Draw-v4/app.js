@@ -395,8 +395,41 @@ async function requestAPI(path,{method='GET',body,token=session?.player}={}){
   let data;try{data=await response.json()}catch{throw new Error('云端暂时没有返回有效结果，请稍后重试。')}
   if(!response.ok)throw Object.assign(new Error(data.error||'连接暂时不可用。'),{status:response.status});
   return data;
- }catch(e){if(!e.status&&(e.name==='TypeError'||e.name==='AbortError'))throw new Error('云端连接失败，请检查网络后重试。原 GitHub 链接无法连接时，可尝试同源备用入口。');throw e}finally{clearTimeout(timer)}
+ }catch(e){
+  if(!e.status&&(e.name==='TypeError'||e.name==='AbortError')){
+   const reason=e.name==='AbortError'?'云端连接超时，尚未确认本次结果。':'未能连接云端，尚未确认本次结果。';
+   revealConnectionHelp();
+   throw Object.assign(new Error(reason+' 可以重试；也可以使用下方备用入口，或复制到 Safari 打开。'),{networkError:true});
+  }
+  throw e;
+ }finally{clearTimeout(timer)}
 }
+function backupURL(){
+ const input=$('inviteInput').value.trim();
+ const incoming=parseLink(location.href)?location.href:'';
+ return LotteryConnection.build(session,$('nickname').value,input&&parseLink(input)?input:incoming);
+}
+function revealConnectionHelp(){
+ $('connectionHelp').hidden=false;
+ $('backupNote').textContent=location.origin===new URL(CLOUD_URL).origin?
+  '可复制个人入口到 Safari 打开，或更换网络后重试。':
+  '备用入口直接连接同一个云端服务。可以复制到 Safari 打开；个人入口请勿转发。';
+}
+function connectionPanel(){
+ const box=element('div','room-form');
+ box.append(element('p','','当前房间及待确认操作会保留。打开备用入口后可继续重试；个人入口请勿转发。'));
+ const link=element('a','backup-link','打开备用入口');link.href=backupURL();link.rel='noreferrer';
+ const copy=element('button','','复制到 Safari 打开');copy.onclick=()=>copyField('我的备用入口',backupURL(),'这是个人入口，请只粘贴到自己的 Safari 地址栏，不要发给好友。');
+ box.append(link,copy);show('连接帮助',[box]);
+}
+$('backupEntry').onclick=e=>{
+ if(busy||syncing){e.preventDefault();return}
+ try{$('backupEntry').href=backupURL()}catch(err){e.preventDefault();$('gateError').textContent=err.message}
+};
+$('copyBackup').onclick=async()=>{
+ if(busy||syncing)return;
+ try{const url=backupURL();try{await navigator.clipboard.writeText(url);$('backupNote').textContent='已复制。请粘贴到 Safari 地址栏打开；此个人入口请勿转发。'}catch{copyField('我的备用入口',url,'长按下面的个人入口复制，再粘贴到 Safari 地址栏打开。请勿转发。')}}catch(e){$('gateError').textContent=e.message}
+};
 function personalURL(){const u=new URL(location.href);u.hash=new URLSearchParams({room:session.id,player:session.player}).toString();return u.href}
 function invitationURL(){const u=new URL(location.href);u.hash=new URLSearchParams({room:session.id,invite:session.invite}).toString();return u.href}
 function parseLink(value){
@@ -428,7 +461,7 @@ function roomPanel(){
  const refresh=element('button','','刷新库存');refresh.onclick=async()=>{try{await sync(true);roomPanel()}catch(e){show('连接提示',[element('p','',e.message)])}};
  const exit=element('button','danger','退出房间（保留记录）');
  exit.onclick=()=>show('退出房间',[element('p','','退出不会删除房间、奖品或记录。请先保存下方个人入口，以后可重新进入。'),(()=>{const a=element('textarea');a.value=personalURL();a.readOnly=true;a.ariaLabel='个人入口';return a})()],['确认退出',leaveRoom]);
- view.append(recovery,roomRecord,refresh,exit);
+ view.append(recovery,roomRecord,refresh,actionButton('连接帮助 / 备用入口',connectionPanel),exit);
  if(session.pending){const retry=element('button','','确认上一笔操作');retry.onclick=()=>resumePending();view.append(retry)}
  view.append(element('p','','当前房间共 '+remaining()+' / '+fmt(poolTotal())+' 份。抽走后不补回；双方金币与背包分别保存。'));
  show('双人房间', [view]);
@@ -467,7 +500,7 @@ async function resumePending(){
    delete session.pending;saveSession();
    show('本次未完成',[element('p','',e.message)],['刷新库存',()=>sync(true).catch(()=>{})]);
   }else{
-   show('正在等待结果确认',[element('p','','网络未能确认本次结果。重试会继续核对同一笔操作，不会重复扣金币。')],['重试这次操作',resumePending]);
+   show('正在等待结果确认',[element('p','','网络未能确认本次结果。重试会继续核对同一笔操作，不会重复扣金币。'),actionButton('连接帮助 / 备用入口',connectionPanel)],['重试这次操作',resumePending]);
   }
   statusText('同步暂时中断 · 点击重连',true);
  }finally{busy=false;render()}
@@ -505,7 +538,7 @@ function closeGate(){
  $('roomGate').hidden=true;$('lobby').inert=false;$('controls').inert=false;
  if(!pollTimer)pollTimer=setInterval(()=>{if(!document.hidden&&session&&!busy)sync().catch(()=>{})},3000);
 }
-function gateBusy(on){$('createRoom').disabled=on;$('joinRoom').disabled=on;$('nickname').disabled=on;$('gateError').textContent=on?'正在连接云端…':''}
+function gateBusy(on){$('copyBackup').disabled=on;$('backupEntry').setAttribute('aria-disabled',String(on));$('createRoom').disabled=on;$('joinRoom').disabled=on;$('nickname').disabled=on;$('gateError').textContent=on?'正在连接云端…':''}
 async function enterRoom(kind){
  if(busy||syncing)return;
  busy=true;gateBusy(true);
@@ -529,7 +562,7 @@ async function enterRoom(kind){
   }
   history.replaceState(null,'',location.pathname+location.search);
  }catch(e){$('gateError').textContent=e.message||'连接失败，请稍后重试。'}
- finally{busy=false;$('createRoom').disabled=false;$('joinRoom').disabled=false;$('nickname').disabled=false;render()}
+ finally{busy=false;$('copyBackup').disabled=false;$('backupEntry').setAttribute('aria-disabled','false');$('createRoom').disabled=false;$('joinRoom').disabled=false;$('nickname').disabled=false;render()}
 }
 $('returnRoom').onclick=async()=>{
  if(busy||syncing||session)return;
@@ -550,16 +583,27 @@ window.addEventListener('storage',event=>{
 });
 async function boot(){
  try{const v=JSON.parse(localStorage.getItem(ROOM_KEY));if(v?.id&&v?.player)session=v}catch{local=false}
- const incoming=parseLink(location.href);
+ let transfer;
+ try{transfer=LotteryConnection.read(location.href)}catch(e){openGate('备用入口不完整，请回原页面重新复制。');revealConnectionHelp();return}
+ if(transfer){
+  if(transfer.session){
+   if(session&&(session.id!==transfer.session.id||session.player!==transfer.session.player))try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(session))}catch{}
+   session=transfer.session;saveSession();
+  }
+  $('nickname').value=transfer.name;
+  if(transfer.link)$('inviteInput').value=transfer.link;
+  history.replaceState(null,'',location.pathname+location.search);
+ }
+ const incoming=parseLink(transfer?.link||location.href);
  if(incoming?.player){if(session?.id!==incoming.id||session?.player!==incoming.player){if(session)try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(session))}catch{}session={id:incoming.id,player:incoming.player}}saveSession()}
- if(incoming?.invite&&session?.id!==incoming.id){$('inviteInput').value=location.href;$('gateTitle').textContent='加入同一个奖池';$('gateHint').textContent='填好昵称，就能和对方一起抽。';openGate();return}
+ if(incoming?.invite&&session?.id!==incoming.id){$('inviteInput').value=transfer?.link||location.href;$('gateTitle').textContent='加入同一个奖池';$('gateHint').textContent='填好昵称，就能和对方一起抽。';openGate();return}
  if(session?.creating){$('nickname').value=session.name;openGate('上次创建尚未确认，再点创建将恢复同一个房间。');return}
  if(session?.joining){$('nickname').value=session.name;const u=new URL(location.href);u.hash=new URLSearchParams({room:session.id,invite:session.joinInvite}).toString();$('inviteInput').value=u.href;openGate('上次加入尚未确认，再点加入将继续同一次请求。');return}
  if(session){
   openGate();gateBusy(true);
   try{await sync(true);closeGate();history.replaceState(null,'',location.pathname+location.search);if(session.pending)await resumePending()}
-  catch(e){openGate(e.message);$('createRoom').textContent='重新连接我的房间';$('createRoom').onclick=async()=>{gateBusy(true);try{await sync(true);closeGate();if(session.pending)await resumePending()}catch(e){$('gateError').textContent=e.message}finally{$('createRoom').disabled=false;$('joinRoom').disabled=false;$('nickname').disabled=false}}}
-  finally{$('createRoom').disabled=false;$('joinRoom').disabled=false;$('nickname').disabled=false}
+  catch(e){openGate(e.message);$('createRoom').textContent='重新连接我的房间';$('createRoom').onclick=async()=>{gateBusy(true);try{await sync(true);closeGate();if(session.pending)await resumePending()}catch(e){$('gateError').textContent=e.message}finally{$('copyBackup').disabled=false;$('backupEntry').setAttribute('aria-disabled','false');$('createRoom').disabled=false;$('joinRoom').disabled=false;$('nickname').disabled=false}}}
+  finally{$('copyBackup').disabled=false;$('backupEntry').setAttribute('aria-disabled','false');$('createRoom').disabled=false;$('joinRoom').disabled=false;$('nickname').disabled=false}
  }
  else openGate();
 }
